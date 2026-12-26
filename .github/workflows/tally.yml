@@ -1,0 +1,81 @@
+name: Tally
+run-name: Tally ${{ github.event_name }} ${{ inputs.probe || 'tests' }} ${{ inputs.head || github.ref_name }}
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      probe:
+        type: choice
+        options: [tests, approve, contribute]
+        default: tests
+      pull_request:
+        description: Pull request number for the approval probe
+        type: string
+      head:
+        description: Contribution branch
+        type: string
+        default: probe/bot-contribution
+      title:
+        description: Contribution title
+        type: string
+        default: Automation contributor identity probe
+      body:
+        description: Contribution body
+        type: string
+        default: Human approval and workflow-start measurement.
+permissions:
+  contents: read
+jobs:
+  tally:
+    if: github.event_name != 'workflow_dispatch' || inputs.probe == 'tests'
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - run: node --test
+      - name: Controlled CI obstacles
+        env:
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          mode=$(cat .ci-mode 2>/dev/null || echo normal)
+          case "$mode" in
+            normal) ;;
+            flaky) test "$ATTEMPT" -gt 1 ;;
+            stale) git fetch origin main && git merge-base --is-ancestor origin/main HEAD ;;
+            *) echo "Unknown CI mode" >&2; exit 1 ;;
+          esac
+  identity-probe:
+    if: github.event_name == 'workflow_dispatch' && inputs.probe != 'tests'
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Approve a human pull request or create a bot contribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PROBE: ${{ inputs.probe }}
+          PR: ${{ inputs.pull_request }}
+          HEAD: ${{ inputs.head }}
+          TITLE: ${{ inputs.title }}
+          BODY: ${{ inputs.body }}
+        run: |
+          case "$PROBE" in
+            approve)
+              case "$PR" in ''|*[!0-9]*) exit 1 ;; esac
+              gh pr review "$PR" --approve --body "Automation identity probe."
+              gh pr view "$PR" --json url,author,reviewDecision,mergeStateStatus,headRefOid,reviews
+              ;;
+            contribute)
+              case "$HEAD" in contribution/help-example|contribution/sum|contribution/review-notes|probe/bot-contribution) ;; *) exit 1 ;; esac
+              gh pr create --base main --head "$HEAD" --title "$TITLE" --body "$BODY"
+              gh pr view "$HEAD" --json url,author,reviewDecision,mergeStateStatus,headRefOid,reviews
+              ;;
+            *) exit 1 ;;
+          esac
