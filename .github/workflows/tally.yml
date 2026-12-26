@@ -1,5 +1,5 @@
 name: Tally
-run-name: Tally ${{ github.event_name }} ${{ inputs.probe || 'tests' }} ${{ inputs.head || github.ref_name }}
+run-name: Tally ${{ github.event_name }} ${{ inputs.probe || 'tests' }} ${{ inputs.probe == 'approve' && inputs.pull_request || inputs.probe == 'contribute' && inputs.head || github.ref_name }}
 on:
   push:
   pull_request:
@@ -28,7 +28,6 @@ permissions:
   contents: read
 jobs:
   tally:
-    if: github.event_name != 'workflow_dispatch' || inputs.probe == 'tests'
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
@@ -70,12 +69,12 @@ jobs:
             approve)
               case "$PR" in ''|*[!0-9]*) exit 1 ;; esac
               gh pr review "$PR" --approve --body "Automation identity probe."
-              gh pr view "$PR" --json url,author,reviewDecision,mergeStateStatus,headRefOid,reviews
+              gh pr view "$PR" --json url,author,reviewDecision,mergeStateStatus,headRefOid,reviews --jq '{url,author:.author.login,reviewDecision,mergeStateStatus,headRefOid,reviews:[.reviews[]|{author:.author.login,state,submittedAt,commit:.commit.oid}]}'
               ;;
             contribute)
               case "$HEAD" in contribution/help-example|contribution/sum|contribution/review-notes|probe/bot-contribution) ;; *) exit 1 ;; esac
               gh pr create --base main --head "$HEAD" --title "$TITLE" --body "$BODY"
-              gh pr view "$HEAD" --json url,author,reviewDecision,mergeStateStatus,headRefOid,reviews
+              gh pr view "$HEAD" --json url,author,reviewDecision,mergeStateStatus,headRefOid,reviews --jq '{url,author:.author.login,reviewDecision,mergeStateStatus,headRefOid,reviews:[.reviews[]|{author:.author.login,state,submittedAt,commit:.commit.oid}]}'
               ;;
             *) exit 1 ;;
           esac
