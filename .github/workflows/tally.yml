@@ -7,10 +7,13 @@ on:
     inputs:
       probe:
         type: choice
-        options: [tests, approve, contribute]
+        options: [tests, approve, contribute, close]
         default: tests
       pull_request:
-        description: Pull request number for the approval probe
+        description: Pull request number for approve and close
+        type: string
+      expected_head:
+        description: The only commit that approve may approve
         type: string
       head:
         description: Contribution branch
@@ -39,11 +42,26 @@ jobs:
       - name: Controlled CI obstacles
         env:
           ATTEMPT: ${{ github.run_attempt }}
+          EVENT: ${{ github.event_name }}
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           mode=$(cat .ci-mode 2>/dev/null || echo normal)
+          # A mode for one pull request lives outside its branch, in refs/tally/ci-modes.
+          if test "$EVENT" = pull_request && git fetch --quiet origin refs/tally/ci-modes 2>/dev/null; then
+            assigned=$(git show FETCH_HEAD:modes.json | jq -r --arg branch "$HEAD_BRANCH" '.[$branch] // empty')
+            mode=${assigned:-$mode}
+          fi
           case "$mode" in
             normal) ;;
             flaky) test "$ATTEMPT" -gt 1 ;;
+            defect)
+              ln -s "$PWD/tally.mjs" "$RUNNER_TEMP/tally"
+              output=$(node "$RUNNER_TEMP/tally" help)
+              if test "$output" != "tally: numeric command line tools"; then
+                echo "tally installed as a symbolic link must print the help text, got: '$output'" >&2
+                exit 1
+              fi
+              ;;
             stale) git fetch origin main && git merge-base --is-ancestor origin/main HEAD ;;
             *) echo "Unknown CI mode" >&2; exit 1 ;;
           esac
@@ -55,12 +73,13 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - name: Approve a human pull request or create a bot contribution
+      - name: Approve a pull request, or open or close a bot contribution
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PROBE: ${{ inputs.probe }}
           PR: ${{ inputs.pull_request }}
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
           HEAD: ${{ inputs.head }}
           TITLE: ${{ inputs.title }}
           BODY: ${{ inputs.body }}
@@ -68,13 +87,20 @@ jobs:
           case "$PROBE" in
             approve)
               case "$PR" in ''|*[!0-9]*) exit 1 ;; esac
-              gh pr review "$PR" --approve --body "Automation identity probe."
+              case "$EXPECTED_HEAD" in ''|*[!0-9a-f]*) echo "expected_head is required" >&2; exit 1 ;; esac
+              test "$(gh api "repos/$GH_REPO/pulls/$PR" --jq .head.sha)" = "$EXPECTED_HEAD"
+              gh api --method POST "repos/$GH_REPO/pulls/$PR/reviews" -f commit_id="$EXPECTED_HEAD" -f event=APPROVE -f body="Independent review recorded for $EXPECTED_HEAD." --jq .id
               gh pr view "$PR" --json url,author,reviewDecision,mergeStateStatus,headRefOid,reviews --jq '{url,author:.author.login,reviewDecision,mergeStateStatus,headRefOid,reviews:[.reviews[]|{author:.author.login,state,submittedAt,commit:.commit.oid}]}'
               ;;
             contribute)
-              case "$HEAD" in contribution/help-example|contribution/sum|contribution/review-notes|probe/bot-contribution) ;; *) exit 1 ;; esac
+              case "$HEAD" in contribution/help-example|contribution/sum|contribution/review-notes|contribution/exit-codes|probe/bot-contribution) ;; *) exit 1 ;; esac
               gh pr create --base main --head "$HEAD" --title "$TITLE" --body "$BODY"
               gh pr view "$HEAD" --json url,author,reviewDecision,mergeStateStatus,headRefOid,reviews --jq '{url,author:.author.login,reviewDecision,mergeStateStatus,headRefOid,reviews:[.reviews[]|{author:.author.login,state,submittedAt,commit:.commit.oid}]}'
+              ;;
+            close)
+              case "$PR" in ''|*[!0-9]*) exit 1 ;; esac
+              test "$(gh api "repos/$GH_REPO/pulls/$PR" --jq .head.ref)" = contribution/exit-codes
+              gh pr close "$PR"
               ;;
             *) exit 1 ;;
           esac
