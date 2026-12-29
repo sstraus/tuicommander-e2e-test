@@ -9,6 +9,9 @@ export function run(args) {
       }
       total += value;
     }
+    if (!Number.isFinite(total)) {
+      throw new Error("Sum is not finite");
+    }
     return String(total);
   }
   throw new Error("Unknown command: " + args[0]);

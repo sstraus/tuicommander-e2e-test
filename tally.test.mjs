@@ -31,6 +31,13 @@ test("CLI: sum rejects an invalid operand rather than skipping it", () => {
   assert.match(result.stderr, /\bnope\b/);
 });
 
+test("CLI: sum rejects overflow from finite operands rather than printing Infinity", () => {
+  const result = tally("sum", "1e308", "1e308");
+  assert.notEqual(result.status, 0);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /sum is not finite/i);
+});
+
 test("CLI: explicit help still prints the original text", () => {
   assert.equal(tally("help").stdout, "tally: numeric command line tools\n");
 });
