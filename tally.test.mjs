@@ -36,6 +36,14 @@ test("sum rejects an operand with trailing nonnumeric characters", () => {
   assert.ok(result.stderr.includes(operand));
 });
 
+test("sum rejects running total overflow instead of printing Infinity", () => {
+  const result = runCli("sum", "1e308", "1e308", "-1e308");
+  assert.equal(typeof result.status, "number");
+  assert.notEqual(result.status, 0);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /sum overflow/i);
+});
+
 test("explicit help still prints the original banner", () => {
   assertSuccess(runCli("help"), "tally: numeric command line tools\n");
 });

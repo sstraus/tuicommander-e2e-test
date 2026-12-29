@@ -8,6 +8,9 @@ export function run(args) {
         throw new Error("Invalid numeric operand: " + JSON.stringify(operand));
       }
       total += value;
+      if (!Number.isFinite(total)) {
+        throw new Error("Sum overflow: running total is not finite");
+      }
     }
     return String(total);
   }
