@@ -1,5 +1,16 @@
 export function run(args) {
   if (args[0] === "help" || args.length === 0) return "tally: numeric command line tools";
+  if (args[0] === "sum") {
+    let total = 0;
+    for (const arg of args.slice(1)) {
+      const number = Number(arg);
+      if (arg.trim() === "" || !Number.isFinite(number)) {
+        throw new Error(`Invalid number: ${JSON.stringify(arg)}`);
+      }
+      total += number;
+    }
+    return String(total);
+  }
   throw new Error("Unknown command: " + args[0]);
 }
 if (process.argv[1] && import.meta.url === new URL(process.argv[1], "file:").href) {

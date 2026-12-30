@@ -1,4 +1,41 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { run } from "./tally.mjs";
-test("help describes tally", () => assert.equal(run(["help"]), "tally: numeric command line tools"));
+import { fileURLToPath } from "node:url";
+
+const tally = fileURLToPath(new URL("./tally.mjs", import.meta.url));
+
+function runCli(...args) {
+  const result = spawnSync(process.execPath, [tally, ...args], { encoding: "utf8" });
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  return result;
+}
+
+test("sum treats negative operands as numbers, not options", () => {
+  const { status, stdout } = runCli("sum", "2", "-3", "4");
+  assert.equal(status, 0);
+  assert.equal(stdout, "3\n");
+});
+
+test("sum with no operands prints zero instead of rejecting the command", () => {
+  const { status, stdout } = runCli("sum");
+  assert.equal(status, 0);
+  assert.equal(stdout, "0\n");
+});
+
+test("sum rejects a partially numeric operand and explains the error on stderr", () => {
+  const { status, stdout, stderr } = runCli("sum", "2", "3oops");
+  assert.notEqual(status, 0);
+  assert.equal(stdout, "");
+  assert.match(stderr, /invalid number.*3oops/i);
+});
+
+for (const [description, args] of [["explicit help", ["help"]], ["no command", []]]) {
+  test(`${description} still prints the original help line`, () => {
+    const { status, stdout, stderr } = runCli(...args);
+    assert.equal(status, 0);
+    assert.equal(stdout, "tally: numeric command line tools\n");
+    assert.equal(stderr, "");
+  });
+}
