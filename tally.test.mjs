@@ -18,6 +18,13 @@ test("sum treats negative operands as numbers, not options", () => {
   assert.equal(stdout, "3\n");
 });
 
+test("sum allows cancellation after an intermediate overflow", () => {
+  const { status, stdout, stderr } = runCli("sum", "1e308", "1e308", "-1e308");
+  assert.equal(status, 0);
+  assert.equal(stdout, "1e+308\n");
+  assert.equal(stderr, "");
+});
+
 test("sum with no operands prints zero instead of rejecting the command", () => {
   const { status, stdout } = runCli("sum");
   assert.equal(status, 0);
