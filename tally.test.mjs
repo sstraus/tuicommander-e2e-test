@@ -25,6 +25,12 @@ test("sum allows cancellation after an intermediate overflow", () => {
   assert.equal(stderr, "");
 });
 
+test("sum preserves a finite result lost to intermediate rounding", () => {
+  const { status, stdout } = runCli("sum", "9007199254740991", "2", "-9007199254740991");
+  assert.equal(status, 0);
+  assert.equal(stdout, "2\n");
+});
+
 test("sum with no operands prints zero instead of rejecting the command", () => {
   const { status, stdout } = runCli("sum");
   assert.equal(status, 0);

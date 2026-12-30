@@ -1,9 +1,9 @@
-function sumAfterOverflow(operands) {
+function sumExactly(operands) {
   const view = new DataView(new ArrayBuffer(8));
   let units = 0n;
-  for (const arg of operands) {
+  for (const number of operands) {
     // Every finite double is an integer multiple of 2^-1074.
-    view.setFloat64(0, Number(arg));
+    view.setFloat64(0, number);
     const bits = view.getBigUint64(0);
     const exponent = (bits >> 52n) & 0x7ffn;
     const fraction = bits & ((1n << 52n) - 1n);
@@ -19,16 +19,14 @@ function sumAfterOverflow(operands) {
 export function run(args) {
   if (args[0] === "help" || args.length === 0) return "tally: numeric command line tools";
   if (args[0] === "sum") {
-    const operands = args.slice(1);
-    let total = 0;
-    for (const arg of operands) {
+    const operands = args.slice(1).map((arg) => {
       const number = Number(arg);
       if (arg.trim() === "" || !Number.isFinite(number)) {
         throw new Error(`Invalid number: ${JSON.stringify(arg)}`);
       }
-      total += number;
-    }
-    return String(Number.isFinite(total) ? total : sumAfterOverflow(operands));
+      return number;
+    });
+    return String(sumExactly(operands));
   }
   throw new Error("Unknown command: " + args[0]);
 }
