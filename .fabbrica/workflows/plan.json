@@ -1,0 +1,639 @@
+{
+  "name": "Fabbrica native plan delivery",
+  "delivery": "github_reviewed",
+  "definition": {
+    "inputs": {
+      "fields": {
+        "plan_id": {
+          "value_type": "string",
+          "required": true,
+          "default": null
+        },
+        "workspace": {
+          "value_type": "workspace_reference",
+          "required": true,
+          "default": null
+        },
+        "plan_prompt": {
+          "value_type": "string",
+          "required": true,
+          "default": null
+        },
+        "publication_repository": {
+          "value_type": "string",
+          "required": true,
+          "default": null
+        },
+        "publication_branch": {
+          "value_type": "string",
+          "required": true,
+          "default": null
+        },
+        "publication_base": {
+          "value_type": "string",
+          "required": true,
+          "default": null
+        },
+        "merge_requested": {
+          "value_type": "boolean",
+          "required": true,
+          "default": null
+        }
+      }
+    },
+    "subject": {
+      "required": true,
+      "fields": {
+        "fields": {
+          "workspace": {
+            "value_type": "workspace_reference",
+            "required": true,
+            "default": null
+          }
+        }
+      }
+    },
+    "outputs": {
+      "fields": {}
+    },
+    "outcomes": [
+      "blocked",
+      "draft",
+      "merged"
+    ],
+    "instances": [
+      {
+        "descriptor": {
+          "namespace": "native",
+          "name": "workspace.pin",
+          "version": 1
+        },
+        "config": {},
+        "execution_policy": "native"
+      },
+      {
+        "descriptor": {
+          "namespace": "native",
+          "name": "agent.worker",
+          "version": 1
+        },
+        "config": {},
+        "execution_policy": "native"
+      },
+      {
+        "descriptor": {
+          "namespace": "native",
+          "name": "verification.run",
+          "version": 1
+        },
+        "config": {},
+        "execution_policy": "native"
+      },
+      {
+        "descriptor": {
+          "namespace": "native",
+          "name": "review.change",
+          "version": 1
+        },
+        "config": {},
+        "execution_policy": "native"
+      },
+      {
+        "descriptor": {
+          "namespace": "native",
+          "name": "publication.github",
+          "version": 1
+        },
+        "config": {},
+        "execution_policy": "native"
+      },
+      {
+        "descriptor": {
+          "namespace": "native",
+          "name": "publication.github",
+          "version": 1
+        },
+        "config": {},
+        "execution_policy": "native"
+      },
+      {
+        "descriptor": {
+          "namespace": "native",
+          "name": "publication.github",
+          "version": 1
+        },
+        "config": {},
+        "execution_policy": "native"
+      },
+      {
+        "descriptor": {
+          "namespace": "native",
+          "name": "publication.github",
+          "version": 1
+        },
+        "config": {},
+        "execution_policy": "native"
+      }
+    ],
+    "input_bindings": {
+      "0": {
+        "request": {
+          "source": "constant",
+          "value": {}
+        }
+      },
+      "1": {
+        "workspace": {
+          "source": "workflow_input",
+          "field": "workspace"
+        },
+        "prompt": {
+          "source": "workflow_input",
+          "field": "plan_prompt"
+        },
+        "run_config": {
+          "source": "constant",
+          "value": "fabbrica-delivery"
+        },
+        "name": {
+          "source": "constant",
+          "value": "Fabbrica plan implementer"
+        },
+        "idle_ms": {
+          "source": "constant",
+          "value": 300000
+        },
+        "overall_ms": {
+          "source": "constant",
+          "value": 3600000
+        },
+        "stop_on_report": {
+          "source": "constant",
+          "value": true
+        }
+      },
+      "2": {
+        "request": {
+          "source": "object",
+          "fields": {
+            "check": {
+              "source": "constant",
+              "value": "fabbrica-production"
+            },
+            "commit": {
+              "source": "projection",
+              "from": {
+                "source": "activity_output",
+                "activity": 1,
+                "field": "receipt"
+              },
+              "pointer": "/artifact/commit",
+              "value_type": "string"
+            },
+            "tree": {
+              "source": "projection",
+              "from": {
+                "source": "activity_output",
+                "activity": 1,
+                "field": "receipt"
+              },
+              "pointer": "/artifact/tree",
+              "value_type": "string"
+            }
+          }
+        }
+      },
+      "3": {
+        "request": {
+          "source": "object",
+          "fields": {
+            "base": {
+              "source": "projection",
+              "from": {
+                "source": "activity_output",
+                "activity": 0,
+                "field": "receipt"
+              },
+              "pointer": "/baseline_commit",
+              "value_type": "string"
+            },
+            "head": {
+              "source": "projection",
+              "from": {
+                "source": "activity_output",
+                "activity": 1,
+                "field": "receipt"
+              },
+              "pointer": "/artifact/commit",
+              "value_type": "string"
+            },
+            "tree": {
+              "source": "projection",
+              "from": {
+                "source": "activity_output",
+                "activity": 1,
+                "field": "receipt"
+              },
+              "pointer": "/artifact/tree",
+              "value_type": "string"
+            }
+          }
+        }
+      },
+      "4": {
+        "request": {
+          "source": "object",
+          "fields": {
+            "account": {
+              "source": "constant",
+              "value": "github.com"
+            },
+            "repository": {
+              "source": "workflow_input",
+              "field": "publication_repository"
+            },
+            "commit": {
+              "source": "projection",
+              "from": {
+                "source": "activity_output",
+                "activity": 1,
+                "field": "receipt"
+              },
+              "pointer": "/artifact/commit",
+              "value_type": "string"
+            },
+            "tree": {
+              "source": "projection",
+              "from": {
+                "source": "activity_output",
+                "activity": 1,
+                "field": "receipt"
+              },
+              "pointer": "/artifact/tree",
+              "value_type": "string"
+            },
+            "action": {
+              "source": "object",
+              "fields": {
+                "type": {
+                  "source": "constant",
+                  "value": "push_branch"
+                },
+                "branch": {
+                  "source": "workflow_input",
+                  "field": "publication_branch"
+                }
+              }
+            }
+          }
+        }
+      },
+      "5": {
+        "request": {
+          "source": "object",
+          "fields": {
+            "account": {
+              "source": "constant",
+              "value": "github.com"
+            },
+            "repository": {
+              "source": "workflow_input",
+              "field": "publication_repository"
+            },
+            "commit": {
+              "source": "projection",
+              "from": {
+                "source": "activity_output",
+                "activity": 1,
+                "field": "receipt"
+              },
+              "pointer": "/artifact/commit",
+              "value_type": "string"
+            },
+            "tree": {
+              "source": "projection",
+              "from": {
+                "source": "activity_output",
+                "activity": 1,
+                "field": "receipt"
+              },
+              "pointer": "/artifact/tree",
+              "value_type": "string"
+            },
+            "action": {
+              "source": "object",
+              "fields": {
+                "type": {
+                  "source": "constant",
+                  "value": "open_pr"
+                },
+                "branch": {
+                  "source": "workflow_input",
+                  "field": "publication_branch"
+                },
+                "base": {
+                  "source": "workflow_input",
+                  "field": "publication_base"
+                },
+                "title": {
+                  "source": "constant",
+                  "value": "Fabbrica verified and reviewed candidate"
+                },
+                "body": {
+                  "source": "constant",
+                  "value": "Native verification and independent review accepted this exact candidate. Default delivery is a draft PR for human ownership."
+                }
+              }
+            }
+          }
+        }
+      },
+      "6": {
+        "request": {
+          "source": "object",
+          "fields": {
+            "account": {
+              "source": "constant",
+              "value": "github.com"
+            },
+            "repository": {
+              "source": "workflow_input",
+              "field": "publication_repository"
+            },
+            "commit": {
+              "source": "projection",
+              "from": {
+                "source": "activity_output",
+                "activity": 1,
+                "field": "receipt"
+              },
+              "pointer": "/artifact/commit",
+              "value_type": "string"
+            },
+            "tree": {
+              "source": "projection",
+              "from": {
+                "source": "activity_output",
+                "activity": 1,
+                "field": "receipt"
+              },
+              "pointer": "/artifact/tree",
+              "value_type": "string"
+            },
+            "action": {
+              "source": "object",
+              "fields": {
+                "type": {
+                  "source": "constant",
+                  "value": "mark_ready"
+                },
+                "number": {
+                  "source": "projection",
+                  "from": {
+                    "source": "activity_output",
+                    "activity": 5,
+                    "field": "receipt"
+                  },
+                  "pointer": "/number",
+                  "value_type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "7": {
+        "request": {
+          "source": "object",
+          "fields": {
+            "account": {
+              "source": "constant",
+              "value": "github.com"
+            },
+            "repository": {
+              "source": "workflow_input",
+              "field": "publication_repository"
+            },
+            "commit": {
+              "source": "projection",
+              "from": {
+                "source": "activity_output",
+                "activity": 1,
+                "field": "receipt"
+              },
+              "pointer": "/artifact/commit",
+              "value_type": "string"
+            },
+            "tree": {
+              "source": "projection",
+              "from": {
+                "source": "activity_output",
+                "activity": 1,
+                "field": "receipt"
+              },
+              "pointer": "/artifact/tree",
+              "value_type": "string"
+            },
+            "action": {
+              "source": "object",
+              "fields": {
+                "type": {
+                  "source": "constant",
+                  "value": "merge_pr"
+                },
+                "number": {
+                  "source": "projection",
+                  "from": {
+                    "source": "activity_output",
+                    "activity": 5,
+                    "field": "receipt"
+                  },
+                  "pointer": "/number",
+                  "value_type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "output_bindings": {},
+    "conditions": {
+      "verification_passed": {
+        "operator": "compare",
+        "comparison": "equal",
+        "left": {
+          "source": "projection",
+          "from": {
+            "source": "activity_output",
+            "activity": 2,
+            "field": "receipt"
+          },
+          "pointer": "/exitCode",
+          "value_type": "integer"
+        },
+        "right": {
+          "source": "constant",
+          "value": 0
+        }
+      },
+      "review_passed": {
+        "operator": "compare",
+        "comparison": "equal",
+        "left": {
+          "source": "projection",
+          "from": {
+            "source": "activity_output",
+            "activity": 3,
+            "field": "receipt"
+          },
+          "pointer": "/verdict",
+          "value_type": "string"
+        },
+        "right": {
+          "source": "constant",
+          "value": "pass"
+        }
+      },
+      "merge_requested": {
+        "operator": "compare",
+        "comparison": "equal",
+        "left": {
+          "source": "workflow_input",
+          "field": "merge_requested"
+        },
+        "right": {
+          "source": "constant",
+          "value": true
+        }
+      }
+    },
+    "collections": {},
+    "loops": {},
+    "forks": {},
+    "subflows": [],
+    "control": {
+      "nodes": {
+        "start": {
+          "type": "start"
+        },
+        "workspace": {
+          "type": "activity",
+          "activity": 0
+        },
+        "implement": {
+          "type": "activity",
+          "activity": 1
+        },
+        "verify": {
+          "type": "activity",
+          "activity": 2
+        },
+        "verification_gate": {
+          "type": "condition",
+          "condition": "verification_passed"
+        },
+        "review": {
+          "type": "activity",
+          "activity": 3
+        },
+        "review_gate": {
+          "type": "condition",
+          "condition": "review_passed"
+        },
+        "blocked": {
+          "type": "end",
+          "outcome": "blocked"
+        },
+        "draft": {
+          "type": "end",
+          "outcome": "draft"
+        },
+        "merged": {
+          "type": "end",
+          "outcome": "merged"
+        },
+        "publish_push": {
+          "type": "activity",
+          "activity": 4
+        },
+        "publish_draft": {
+          "type": "activity",
+          "activity": 5
+        },
+        "publish_ready": {
+          "type": "activity",
+          "activity": 6
+        },
+        "publish_merge": {
+          "type": "activity",
+          "activity": 7
+        },
+        "merge_policy_gate": {
+          "type": "condition",
+          "condition": "merge_requested"
+        }
+      },
+      "edges": {
+        "start": {
+          "next": "workspace"
+        },
+        "workspace": {
+          "ok": "implement"
+        },
+        "implement": {
+          "ready": "verify",
+          "blocked": "blocked",
+          "failed": "blocked",
+          "exit_without_report": "blocked",
+          "idle_without_report": "blocked",
+          "overall_timeout": "blocked",
+          "needs_input": "blocked",
+          "agent_error": "blocked",
+          "lost": "blocked"
+        },
+        "verify": {
+          "ok": "verification_gate"
+        },
+        "verification_gate": {
+          "true": "review",
+          "false": "blocked",
+          "unknown": "blocked"
+        },
+        "review": {
+          "ok": "review_gate"
+        },
+        "review_gate": {
+          "true": "publish_push",
+          "false": "blocked",
+          "unknown": "blocked"
+        },
+        "publish_push": {
+          "ok": "publish_draft"
+        },
+        "publish_draft": {
+          "ok": "merge_policy_gate"
+        },
+        "merge_policy_gate": {
+          "true": "publish_ready",
+          "false": "draft",
+          "unknown": "blocked"
+        },
+        "publish_ready": {
+          "ok": "publish_merge"
+        },
+        "publish_merge": {
+          "ok": "merged"
+        }
+      }
+    }
+  },
+  "editor": {
+    "labels": {
+      "implement": "Implement projected plan",
+      "verify": "Native project verification",
+      "review": "Whole candidate review"
+    },
+    "presets": {}
+  }
+}

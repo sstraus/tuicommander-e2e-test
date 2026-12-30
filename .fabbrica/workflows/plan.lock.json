@@ -1,0 +1,45 @@
+{
+  "tuic_source": "4cc25219a26e210e37febb5f50f798352f2f6ecc",
+  "definition_sha256": "ffc16192afec42f7c011ed91006f628167f17d7d9eeec6276f92e51415013a38",
+  "status": "factory_start_cancel_finish_verified",
+  "native_operations": [
+    {
+      "namespace": "native",
+      "name": "workspace.pin",
+      "version": 1
+    },
+    {
+      "namespace": "native",
+      "name": "agent.worker",
+      "version": 1
+    },
+    {
+      "namespace": "native",
+      "name": "verification.run",
+      "version": 1
+    },
+    {
+      "namespace": "native",
+      "name": "review.change",
+      "version": 1
+    },
+    {
+      "namespace": "native",
+      "name": "publication.github",
+      "version": 1
+    }
+  ],
+  "publications": [],
+  "tuic_binary_sha256": "2702508408e0457e4a611bbf9437b1a75a6f83b23779237f4db0f5a0fe1437d8",
+  "proof": {
+    "fabbrica_commit": "f257f07b91430948c43952a091bad04101478b7d",
+    "test": "TestNeutralProductionPlanPublishStartCancelFinishesOnce",
+    "lane": "linux_arm64_isolated_pin_lane_key_free",
+    "successful_delivery": false,
+    "evidence": "evidence/056-pin-promotion/report.md",
+    "tests": [
+      "TestNeutralProductionPlanPublishStartCancelFinishesOnce",
+      "TestRealDaemonCancelBeforeCredentialLaunchFinishesOnce"
+    ]
+  }
+}
