@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const tally = fileURLToPath(new URL("./tally.mjs", import.meta.url));
 
 function cli(...args) {
-  const result = spawnSync(process.execPath, [tally, ...args], { encoding: "utf8" });
+  return launch(tally, ...args);
+}
+
+function launch(entry, ...args) {
+  const result = spawnSync(process.execPath, [entry, ...args], { encoding: "utf8" });
   assert.ifError(result.error);
   assert.equal(result.signal, null);
   return result;
@@ -34,6 +40,17 @@ test("tally CLI", async (t) => {
 
   await t.test("the explicit help command still prints the original line", () => {
     assert.equal(cli("help").stdout, "tally: numeric command line tools\n");
+  });
+
+  await t.test("help runs through a symlink instead of silently exiting", (t) => {
+    const dir = mkdtempSync(fileURLToPath(new URL("./.tally-test-", import.meta.url)));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    const link = join(dir, "tally");
+    symlinkSync(tally, link);
+
+    const { status, stdout } = launch(link, "help");
+    assert.equal(status, 0);
+    assert.equal(stdout, "tally: numeric command line tools\n");
   });
 
   await t.test("no command still defaults to the original help line", () => {

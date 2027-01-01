@@ -1,3 +1,6 @@
+import { realpathSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+
 export function run(args) {
   if (args[0] === "help" || args.length === 0) return "tally: numeric command line tools";
   if (args[0] === "sum") {
@@ -13,7 +16,18 @@ export function run(args) {
   }
   throw new Error("Unknown command: " + args[0]);
 }
-if (process.argv[1] && import.meta.url === new URL(process.argv[1], "file:").href) {
+function isEntryPoint(entry) {
+  if (!entry) return false;
+  if (import.meta.url === pathToFileURL(entry).href) return true;
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(entry)).href;
+  } catch {
+    // An importing process need not have a resolvable script path in argv.
+    return false;
+  }
+}
+
+if (isEntryPoint(process.argv[1])) {
   try { process.stdout.write(run(process.argv.slice(2)) + "\n"); }
   catch (error) { process.stderr.write(error.message + "\n"); process.exitCode = 1; }
 }
