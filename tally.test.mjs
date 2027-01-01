@@ -12,6 +12,23 @@ function cli(...args) {
   return result;
 }
 
+test("sum fixed precision rounds and pads only when requested", () => {
+  const cases = [
+    ["does not truncate", ["--fixed", "2", "1.235"], "1.24\n"],
+    ["does not drop trailing zeroes", ["--fixed", "2", "1"], "1.00\n"],
+    ["does not round by default", ["1.235"], "1.235\n"],
+    ["does not round individual operands", ["--fixed", "2", "0.006", "0.006"], "0.01\n"],
+  ];
+  const failures = [];
+  for (const [description, args, expected] of cases) {
+    const { status, stdout, stderr } = cli("sum", ...args);
+    if (status !== 0 || stdout !== expected) {
+      failures.push(`${description}: expected exit 0 and ${JSON.stringify(expected)}, got exit ${status}, stdout ${JSON.stringify(stdout)}, stderr ${JSON.stringify(stderr)}`);
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
 test("tally CLI", async (t) => {
   await t.test("sum includes negative arguments rather than treating them as options", () => {
     const { status, stdout } = cli("sum", "2", "-3", "4");
