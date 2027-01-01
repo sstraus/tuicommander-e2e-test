@@ -12,6 +12,11 @@ test("count includes negative arguments but not the command name", () => {
   assert.equal(output, "3\n");
 });
 
+test("count includes nonnumeric operands", () => {
+  const output = execFileSync(process.execPath, [tally, "count", "2", "banana", "-3"], { encoding: "utf8" });
+  assert.equal(output, "3\n");
+});
+
 test("count with no operands prints zero instead of falling back to help", () => {
   const output = execFileSync(process.execPath, [tally, "count"], { encoding: "utf8" });
   assert.equal(output, "0\n");
