@@ -38,6 +38,39 @@ test("product prints zero even after intermediate overflow", () => {
   assert.deepEqual(invokeTally("product", "1e308", "1e308", "0"), { status: 0, stdout: "0\n", stderr: "" });
 });
 
+test("product recovers when a later factor reverses intermediate overflow", () => {
+  assert.deepEqual(invokeTally("product", "1e308", "2", "0.5"), {
+    status: 0, stdout: "1e+308\n", stderr: "",
+  });
+});
+
+test("product recovers when a later factor reverses intermediate underflow to zero", () => {
+  assert.deepEqual(invokeTally("product", "5e-324", "0.5", "2"), {
+    status: 0, stdout: "5e-324\n", stderr: "",
+  });
+});
+
+test("product avoids double rounding when ordinary multiplication gives a subnormal result", () => {
+  assert.deepEqual(invokeTally("product", "3.334138124227617e-162", "2.2227587494850767e-162"), {
+    status: 0, stdout: "5e-324\n", stderr: "",
+  });
+});
+
+test("product recovers from rounding in a nonzero subnormal intermediate", () => {
+  // The final product is exactly three units of Number.MIN_VALUE.
+  assert.deepEqual(invokeTally("product", "5e-324", "1.5", "2"), {
+    status: 0, stdout: "1.5e-323\n", stderr: "",
+  });
+});
+
+test("product avoids double rounding to a subnormal after intermediate overflow", () => {
+  // The exact product of the first four factors is one.
+  assert.deepEqual(invokeTally("product", "8.98846567431158e307", "2", "0.5",
+    "1.1125369292536007e-308", "3.334138124227617e-162", "2.2227587494850767e-162"), {
+    status: 0, stdout: "5e-324\n", stderr: "",
+  });
+});
+
 function assertProductRejects(operand, precedingOperand = "2") {
   const { status, stdout, stderr } = invokeTally("product", precedingOperand, operand);
   assert.equal(status, 1);
