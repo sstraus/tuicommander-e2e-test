@@ -18,6 +18,10 @@ function sum(args) {
     total += value;
   }
 
+  if (!Number.isFinite(total)) {
+    throw new Error("Sum overflow: total is not finite");
+  }
+
   if (precision === undefined) return String(total);
   return new Intl.NumberFormat("en-US", {
     useGrouping: false,
