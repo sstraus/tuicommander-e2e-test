@@ -1,11 +1,32 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { run } from "./tally.mjs";
 test("help describes tally", () => assert.equal(run(["help"]), "tally: numeric command line tools"));
 
 const tallyPath = fileURLToPath(new URL("./tally.mjs", import.meta.url));
+
+test("CLI entry point prints help when invoked through a symlink", (t) => {
+  const dir = mkdtempSync(join(dirname(tallyPath), ".tally-test-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const link = join(dir, "tally");
+  symlinkSync(tallyPath, link);
+  const { status, stdout, stderr } = spawnSync(process.execPath, [link, "help"], { encoding: "utf8" });
+  assert.deepEqual({ status, stdout, stderr }, {
+    status: 0, stdout: "tally: numeric command line tools\n", stderr: "",
+  });
+});
+
+test("CLI entry point stays silent when imported by another program", () => {
+  const source = `import ${JSON.stringify(pathToFileURL(tallyPath).href)};`;
+  const { status, stdout, stderr } = spawnSync(process.execPath, [
+    "--input-type=module", "--eval", source, fileURLToPath(import.meta.url), "help",
+  ], { encoding: "utf8" });
+  assert.deepEqual({ status, stdout, stderr }, { status: 0, stdout: "", stderr: "" });
+});
 
 function assertCount(operands, expectedStdout) {
   const { status, stdout, stderr } = spawnSync(process.execPath, [tallyPath, "count", ...operands], {
@@ -36,6 +57,13 @@ for (const [name, operands, expectedStdout] of [
     assert.deepEqual({ status, stdout, stderr }, { status: 0, stdout: expectedStdout, stderr: "" });
   });
 }
+
+test("sum rejects overflow from finite operands instead of printing Infinity", () => {
+  const { status, stdout, stderr } = runSum("1e308", "1e308");
+  assert.deepEqual({ status, stdout, stderr }, {
+    status: 1, stdout: "", stderr: "Sum is not finite\n",
+  });
+});
 
 for (const operand of ["2oops", "Infinity", " "]) {
   test(`sum rejects ${JSON.stringify(operand)} instead of accepting it as a number`, () => {
