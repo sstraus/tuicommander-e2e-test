@@ -56,6 +56,14 @@ test("product avoids double rounding when ordinary multiplication gives a subnor
   });
 });
 
+test("product avoids a false rounding tie when only the final multiply is subnormal", () => {
+  // The first three factors round to MIN_NORMAL, but their exact product is smaller.
+  assert.deepEqual(invokeTally("product", "1.0000000000000002", "0.9999999999999998",
+    "2.2250738585072014e-308", "3.3306690738754696e-16"), {
+    status: 0, stdout: "5e-324\n", stderr: "",
+  });
+});
+
 test("product recovers from rounding in a nonzero subnormal intermediate", () => {
   // The final product is exactly three units of Number.MIN_VALUE.
   assert.deepEqual(invokeTally("product", "5e-324", "1.5", "2"), {

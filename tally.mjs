@@ -59,7 +59,7 @@ export function run(args) {
       product *= value;
     }
     if (hasZero) return "0";
-    if (needsRecovery || !Number.isFinite(product) || product === 0) {
+    if (needsRecovery || !Number.isFinite(product) || Math.abs(product) < MIN_NORMAL) {
       return String(recoverProduct(values));
     }
     return String(product);
