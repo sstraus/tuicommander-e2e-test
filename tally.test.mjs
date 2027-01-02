@@ -12,6 +12,7 @@ function assertCount(operands, expectedOutput) {
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, expectedOutput);
+  return result;
 }
 
 test("count includes negative operands without summing values", () => {
@@ -20,4 +21,16 @@ test("count includes negative operands without summing values", () => {
 
 test("count with no operands prints zero, not help", () => {
   assertCount([], "0\n");
+});
+
+test("count with a single operand prints one", () => {
+  assert.equal(assertCount(["7"], "1\n").stderr, "");
+});
+
+test("count includes positive and negative fractional operands", () => {
+  assert.equal(assertCount(["1.25", "-2.5", "3.75"], "3\n").stderr, "");
+});
+
+test("count includes every zero-valued operand", () => {
+  assert.equal(assertCount(["0", "-0", "0.0"], "3\n").stderr, "");
 });
