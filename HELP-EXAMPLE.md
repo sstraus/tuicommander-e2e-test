@@ -1,3 +1,3 @@
 # Help example
 
-Run `node tally.mjs help` to list the commands.
+Run `node tally.mjs help` to display a short description of tally.
