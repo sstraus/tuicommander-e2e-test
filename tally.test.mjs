@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -17,10 +18,18 @@ function invoke(command, operands, entryPath = tallyPath) {
 }
 
 test("help through a symlink dispatches instead of exiting silently", (t) => {
-  const directory = mkdtempSync(fileURLToPath(new URL("./.tally-test-", import.meta.url)));
+  const directory = mkdtempSync(join(tmpdir(), "tally-test-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const linkPath = join(directory, "tally");
-  symlinkSync(tallyPath, linkPath);
+  try {
+    symlinkSync(tallyPath, linkPath);
+  } catch (error) {
+    if (process.platform !== "win32" || (error.code !== "EPERM" && error.code !== "EACCES")) {
+      throw error;
+    }
+    t.skip(`Windows denied file symlink creation (${error.code})`);
+    return;
+  }
 
   assert.deepEqual(invoke("help", [], linkPath), {
     status: 0, stdout: "tally: numeric command line tools\n", stderr: "",
