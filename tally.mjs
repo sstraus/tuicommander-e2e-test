@@ -3,14 +3,16 @@ export function run(args) {
   if (args[0] === "count") return String(args.length - 1);
   if (args[0] === "product") {
     let product = 1;
+    let hasZero = false;
     for (const operand of args.slice(1)) {
       const value = Number(operand);
       if (operand.trim() === "" || !Number.isFinite(value)) {
         throw new Error("Invalid product operand: " + JSON.stringify(operand));
       }
-      product *= value;
+      if (value === 0) hasZero = true;
+      else product *= value;
     }
-    return String(product);
+    return hasZero ? "0" : String(product);
   }
   throw new Error("Unknown command: " + args[0]);
 }

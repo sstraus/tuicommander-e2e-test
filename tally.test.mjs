@@ -34,8 +34,12 @@ test("product with no operands prints the multiplicative identity instead of zer
   assert.deepEqual(invokeTally("product"), { status: 0, stdout: "1\n", stderr: "" });
 });
 
-function assertProductRejects(operand) {
-  const { status, stdout, stderr } = invokeTally("product", "2", operand);
+test("product prints zero even after intermediate overflow", () => {
+  assert.deepEqual(invokeTally("product", "1e308", "1e308", "0"), { status: 0, stdout: "0\n", stderr: "" });
+});
+
+function assertProductRejects(operand, precedingOperand = "2") {
+  const { status, stdout, stderr } = invokeTally("product", precedingOperand, operand);
   assert.equal(status, 1);
   assert.equal(stdout, "");
   assert.ok(stderr.trim(), "expected a diagnostic on stderr");
@@ -47,4 +51,8 @@ test("product rejects a nonnumeric operand instead of printing NaN or a partial 
 
 test("product rejects a non-finite operand even when it parses as a number", () => {
   assertProductRejects("Infinity");
+});
+
+test("product rejects invalid input after zero instead of returning early", () => {
+  assertProductRejects("word", "0");
 });
