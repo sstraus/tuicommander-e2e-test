@@ -9,23 +9,36 @@ test("help describes tally", () => assert.equal(run(["help"]), "tally: numeric c
 
 const tallyPath = fileURLToPath(new URL("./tally.mjs", import.meta.url));
 
-test("CLI entry point prints help when invoked through a symlink", (t) => {
+function makeTallySymlink(t) {
   const dir = mkdtempSync(join(dirname(tallyPath), ".tally-test-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const link = join(dir, "tally");
   symlinkSync(tallyPath, link);
+  return link;
+}
+
+test("CLI entry point prints help when invoked through a symlink", (t) => {
+  const link = makeTallySymlink(t);
   const { status, stdout, stderr } = spawnSync(process.execPath, [link, "help"], { encoding: "utf8" });
   assert.deepEqual({ status, stdout, stderr }, {
     status: 0, stdout: "tally: numeric command line tools\n", stderr: "",
   });
 });
 
-test("CLI entry point stays silent when imported by another program", () => {
+test("CLI entry point stays silent when eval imports it with its path as an operand", async (t) => {
   const source = `import ${JSON.stringify(pathToFileURL(tallyPath).href)};`;
-  const { status, stdout, stderr } = spawnSync(process.execPath, [
-    "--input-type=module", "--eval", source, fileURLToPath(import.meta.url), "help",
-  ], { encoding: "utf8" });
-  assert.deepEqual({ status, stdout, stderr }, { status: 0, stdout: "", stderr: "" });
+  for (const [name, operand] of [
+    ["another program's path", fileURLToPath(import.meta.url)],
+    ["the module's path", tallyPath],
+    ["a symlink to the module", makeTallySymlink(t)],
+  ]) {
+    await t.test(name, () => {
+      const { status, stdout, stderr } = spawnSync(process.execPath, [
+        "--input-type=module", "--eval", source, operand, "help",
+      ], { encoding: "utf8" });
+      assert.deepEqual({ status, stdout, stderr }, { status: 0, stdout: "", stderr: "" });
+    });
+  }
 });
 
 function assertCount(operands, expectedStdout) {

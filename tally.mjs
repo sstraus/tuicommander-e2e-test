@@ -19,8 +19,12 @@ export function run(args) {
   throw new Error("Unknown command: " + args[0]);
 }
 function isMain() {
+  if (typeof import.meta.main === "boolean") return import.meta.main;
+
+  // On older Node versions, eval operands can occupy the script's argv slot.
+  if (process.execArgv.some((arg) => /^(?:-e|-p|-pe|--eval|--print)(?:=|$)/.test(arg))) return false;
   const entry = process.argv[1];
-  if (!entry) return false;
+  if (!entry || entry === "-") return false;
   if (import.meta.url === pathToFileURL(entry).href) return true;
   try {
     return import.meta.url === pathToFileURL(realpathSync(entry)).href;
