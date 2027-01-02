@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { run } from "./tally.mjs";
@@ -7,12 +9,31 @@ test("help describes tally", () => assert.equal(run(["help"]), "tally: numeric c
 
 const tallyPath = fileURLToPath(new URL("./tally.mjs", import.meta.url));
 
-function invoke(command, operands) {
-  const { status, stdout, stderr } = spawnSync(process.execPath, [tallyPath, command, ...operands], {
+function invoke(command, operands, entryPath = tallyPath) {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [entryPath, command, ...operands], {
     encoding: "utf8",
   });
   return { status, stdout, stderr };
 }
+
+test("help through a symlink dispatches instead of exiting silently", (t) => {
+  const directory = mkdtempSync(fileURLToPath(new URL("./.tally-test-", import.meta.url)));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const linkPath = join(directory, "tally");
+  symlinkSync(tallyPath, linkPath);
+
+  assert.deepEqual(invoke("help", [], linkPath), {
+    status: 0, stdout: "tally: numeric command line tools\n", stderr: "",
+  });
+});
+
+test("an eval import stays silent when a positional argument names tally.mjs", () => {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [
+    "--input-type=module", "-e", 'await import("./tally.mjs")', "tally.mjs",
+  ], { cwd: fileURLToPath(new URL(".", import.meta.url)), encoding: "utf8" });
+
+  assert.deepEqual({ status, stdout, stderr }, { status: 0, stdout: "", stderr: "" });
+});
 
 function assertCount(operands, expectedStdout) {
   const { status, stdout, stderr } = invoke("count", operands);
