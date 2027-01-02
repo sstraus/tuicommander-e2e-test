@@ -21,3 +21,7 @@ test("count includes every mixed operand without parsing its value", () => {
 test("count with no operands prints zero instead of requiring an operand", () => {
   assertCount([], "0\n");
 });
+
+test("count includes repeated zero-like operands separately", () => {
+  assertCount(["0", "0", "0.0"], "3\n");
+});
